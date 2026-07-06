@@ -42,7 +42,6 @@
         <Compile Include="RepairVisionConfig.cs" />
         <Compile Include="RepairVisionManager.cs" />
         <Compile Include="RepairVisionPatches.cs" />
-        <Compile Include="Scripts\RepairVisionDoor.cs" />
     </ItemGroup>
     <ItemGroup>
       <ProjectReference Include="..\Valgraves.Common\Valgraves.Common.csproj">

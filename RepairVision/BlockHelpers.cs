@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using UniLinq;
 using UnityEngine;
 using Valgraves.Common;
+using Valgraves.Common.Extensions;
 using Object = UnityEngine.Object;
 
 namespace RepairVision
@@ -18,22 +19,11 @@ namespace RepairVision
         public static float FadeStart;
         public static float FadeEnd;
 
-        private static Vector3 GetRelativeScale(Vector3 rootScale, Vector3 childScale)
-        {
-            return new Vector3(
-                childScale.x / rootScale.x,
-                childScale.y / rootScale.y,
-                childScale.z / rootScale.z
-            );
-        }
-        
         private static GameObject GenerateDoorObject(ref BlockEntityData tileEntity)
         {
             GameObject entityObject = new GameObject();
             
-            var meshFilters = tileEntity.transform.GetComponentsInChildren<MeshFilter>(true);
             var skinnedMeshRenderers = tileEntity.transform.GetComponentsInChildren<SkinnedMeshRenderer>(true);
-
             var doorMesh = skinnedMeshRenderers.FirstOrDefault(x => x.name.ContainsCaseInsensitive("DMG0_LOD0"));
             if (!doorMesh)
             {
@@ -52,7 +42,7 @@ namespace RepairVision
                 }
 
                 doorRenderer.materials = doorMaterials.ToArray();
-                doorObject.transform.localScale = GetRelativeScale(tileEntity.transform.lossyScale, doorMesh.transform.lossyScale);
+                doorObject.transform.localScale = tileEntity.transform.GetRelativeScale(doorMesh.transform);
                 doorObject.transform.localPosition = tileEntity.transform.InverseTransformPoint(doorMesh.transform.position);
                 doorObject.transform.localRotation = Quaternion.Inverse(tileEntity.transform.rotation) * doorMesh.transform.rotation;
                 doorObject.transform.SetParent(entityObject.transform);
@@ -63,26 +53,21 @@ namespace RepairVision
         
         private static GameObject GenerateTurretObject(ref BlockEntityData tileEntity)
         {
-            GameObject entityObject = new GameObject();
-            
-            
             var meshes = tileEntity.transform.GetComponentsInChildren<MeshFilter>(true);
             var baseMesh = meshes.FirstOrDefault(x => x.name.Contains("Base_LOD0"));
-            var rotateMesh = meshes.FirstOrDefault(x => x.name.Contains("Rotate_LOD0"));
-            var pitchMesh = meshes.FirstOrDefault(x => x.name.Contains("Pitch_LOD0"));
-            
+
             // Add base.
             if (!baseMesh)
             {
                 Logging.Warning($"Couldn't find mesh for Base on turret entity {tileEntity.transform.name}, will use a cube instead");
-                Object.Destroy(entityObject);
                 return null;
             }
             
+            GameObject entityObject = new GameObject();
             var baseObject = new GameObject();
             baseObject.AddComponent<MeshFilter>().mesh = baseMesh.mesh;
             baseObject.AddComponent<MeshRenderer>().material = _blockMaterial;
-            baseObject.transform.localScale = GetRelativeScale(tileEntity.transform.lossyScale, baseMesh.transform.lossyScale);
+            baseObject.transform.localScale = tileEntity.transform.GetRelativeScale(baseMesh.transform);
             baseObject.transform.SetParent(entityObject.transform);
             
             // Add rotate object.
@@ -93,10 +78,11 @@ namespace RepairVision
             }
             else
             {
+                var rotateMesh = meshes.FirstOrDefault(x => x.name.Contains("Rotate_LOD0"));
                 var rotateObject = new GameObject();
                 rotateObject.AddComponent<MeshFilter>().mesh = rotateMesh.mesh;
                 rotateObject.AddComponent<MeshRenderer>().material = _blockMaterial;
-                rotateObject.transform.localScale = GetRelativeScale(tileEntity.transform.lossyScale, rotateMesh.transform.lossyScale);
+                rotateObject.transform.localScale = tileEntity.transform.GetRelativeScale(rotateMesh.transform);
                 rotateObject.transform.localPosition = tileEntity.transform.InverseTransformPoint(rotateChild.transform.position);
                 rotateObject.transform.localRotation = Quaternion.Inverse(tileEntity.transform.rotation) * rotateChild.transform.rotation;
                 rotateObject.transform.SetParent(baseObject.transform);
@@ -109,11 +95,12 @@ namespace RepairVision
                 }
                 else
                 {
+                    var pitchMesh = meshes.FirstOrDefault(x => x.name.Contains("Pitch_LOD0"));
                     var pitchObject = new GameObject();
                     pitchObject.AddComponent<MeshFilter>().mesh = pitchMesh.mesh;
                     var pitchRenderer = pitchObject.AddComponent<MeshRenderer>();
                     pitchRenderer.materials = new Material[] { _blockMaterial, _blockMaterial };
-                    pitchObject.transform.localScale = GetRelativeScale(tileEntity.transform.lossyScale, pitchMesh.transform.lossyScale);
+                    pitchObject.transform.localScale = tileEntity.transform.GetRelativeScale(pitchMesh.transform);
                     pitchObject.transform.localPosition = tileEntity.transform.InverseTransformPoint(pitchChild.transform.position);
                     pitchObject.transform.localRotation = Quaternion.Inverse(tileEntity.transform.rotation) * pitchChild.transform.rotation;
                     pitchObject.transform.SetParent(rotateObject.transform);
@@ -131,7 +118,7 @@ namespace RepairVision
             var processedMeshes = new List<string>();
             foreach (var mesh in meshes)
             {
-                var filterName = Regex.Replace(mesh.name, "(_?LOD\\d+)$", string.Empty);
+                var filterName = Regex.Replace(mesh.name, "(_?(LOD)?\\d+)$", string.Empty);
                 if (processedMeshes.Contains(filterName))
                 {
                     Logging.Warning($"Skipping mesh {mesh.name} because it is an extra LOD");
@@ -144,7 +131,7 @@ namespace RepairVision
                 meshObject.AddComponent<MeshRenderer>().material = _blockMaterial;
                 var localPos = tileEntity.transform.InverseTransformPoint(mesh.transform.position);
                 var localRot = Quaternion.Inverse(tileEntity.transform.rotation) * mesh.transform.rotation;
-                meshObject.transform.localScale = GetRelativeScale(tileEntity.transform.lossyScale, mesh.transform.lossyScale);
+                meshObject.transform.localScale = tileEntity.transform.GetRelativeScale(mesh.transform);
                 meshObject.transform.localPosition = localPos;
                 meshObject.transform.localRotation = localRot;
                 meshObject.transform.SetParent(entityObject.transform);
@@ -153,18 +140,10 @@ namespace RepairVision
             return entityObject;
         }
 
-        public static GameObject GeneratePrefabObject(string prefabName, Vector3i dimensions, Vector3 offset)
+        public static GameObject GeneratePrefabObject(Transform prefab)
         {
-            if (!_prefabObjects.TryGetValue(prefabName, out GameObject entityObject))
+            if (!_prefabObjects.TryGetValue(prefab.name, out GameObject entityObject))
             {
-                var prefabId = DataLoader.ParseDataPathIdentifier(prefabName);
-                var prefab = DataLoader.LoadAsset<GameObject>(prefabId);
-                if (prefab)
-                {
-                    Logging.Error($"Failed to find prefab {prefabName}");
-                    return null;
-                }
-
                 entityObject = new GameObject();
                 var meshes = prefab.transform.GetComponentsInChildren<MeshFilter>(true);
                 var processedMeshes = new List<string>();
@@ -183,13 +162,13 @@ namespace RepairVision
                     meshObject.AddComponent<MeshRenderer>().material = _blockMaterial;
                     var localPos = prefab.transform.InverseTransformPoint(mesh.transform.position);
                     var localRot = Quaternion.Inverse(prefab.transform.rotation) * mesh.transform.rotation;
-                    meshObject.transform.localScale = GetRelativeScale(prefab.transform.lossyScale, mesh.transform.lossyScale);
+                    meshObject.transform.localScale = prefab.transform.GetRelativeScale(mesh.transform);
                     meshObject.transform.localPosition = localPos;
                     meshObject.transform.localRotation = localRot;
                     meshObject.transform.SetParent(entityObject.transform);
                 }
                 entityObject.SetActive(false);
-                _prefabObjects.Add(prefabName, entityObject);
+                _prefabObjects.Add(prefab.name, entityObject);
             }
 
             var newEntityObject = Object.Instantiate(entityObject);

@@ -147,7 +147,7 @@ namespace RepairVision
                     var blockValue = GameManager.Instance.World.GetBlock(position);
 
                     // Skip for terrain and unrepairable blocks.
-                    if (blockValue.isair || blockValue.isTerrain || blockValue.isWater || !blockValue.Block.CanRepair(blockValue) || blockValue.ischild)
+                    if (blockValue.isair || blockValue.isTerrain || blockValue.isWater || !blockValue.Block.CanRepair(blockValue) || blockValue.ischild || blockValue.Block.bIsPlant)
                     {
                         continue;
                     }
@@ -196,18 +196,18 @@ namespace RepairVision
                                     }
                                 }
                             }
-                            // Handle multiblocks.
-                            else if (blockValue.Block.isMultiBlock)
+                            else
                             {
                                 var modelEntity = blockValue.Block.shape as BlockShapeModelEntity;
                                 var modelProperty = blockValue.Block.dynamicProperties.GetString("Model");
                                 if (!string.IsNullOrEmpty(modelProperty))
                                 {
-                                    var dimensions = blockValue.Block.multiBlockPos.dim;
-                                    var xOff = (float)Math.Floor(dimensions.x / 2.0f);
-                                    var zOff = (float)Math.Floor(dimensions.z / 2.0f);
                                     var offset = modelEntity.GetRotatedOffset(blockValue.Block, modelEntity.GetRotation(blockValue));
-                                    damageBlock = BlockHelpers.GeneratePrefabObject(modelEntity.modelNameWithPath, dimensions, offset);
+                                    damageBlock = BlockHelpers.GeneratePrefabObject(modelEntity.getPrefab());
+                                    if (!damageBlock)
+                                    {
+                                        continue;
+                                    }
                                     blockPosition += offset;
                                     blockPosition += new Vector3(0.5f, 0.0f, 0.5f);
                                     damageBlock.transform.rotation = blockRotation;
@@ -217,6 +217,7 @@ namespace RepairVision
                             // If we don't have a generated block at this point, fall back to a basic cube.
                             if (!damageBlock)
                             {
+                                Logging.Warning($"Failed to generate a non-cube vision block for {blockValue.Block.blockName}");
                                 damageBlock = BlockHelpers.GenerateBlockObject();
                                 damageBlock.transform.rotation = blockRotation;
                                 blockPosition += Vector3.one * 0.5f;
@@ -247,13 +248,9 @@ namespace RepairVision
                 if (i < _totalNearBlocks)
                 {
                     var blocksProcessed = i - startI;
-                    if (blocksProcessed < 100)
+                    if (blocksProcessed < 500)
                     {
-                        Logging.Error($"RepairVision scan only processed {i - startI} blocks with time allocation {_timePerFrame}ms! Consider adjusting!");
-                    }
-                    else if (blocksProcessed < 500)
-                    {
-                        Logging.Warning($"RepairVision scan only processed {i - startI} blocks with time allocation {_timePerFrame}ms! Consider adjusting!");
+                        Logging.Warning($"RepairVision scan only processed {i - startI} blocks with time allocation {_timePerFrame * 1000}ms! Consider adjusting!");
                     }
 
                     yield return null;
