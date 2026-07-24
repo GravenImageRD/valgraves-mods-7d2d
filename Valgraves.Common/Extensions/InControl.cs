@@ -35,9 +35,8 @@ namespace Valgraves.Common.Extensions
         /// Attempts to convert a list of string values into a <see cref="KeyCombo"/> binding. If that
         /// fails it will use the passed in default binding instead.
         /// </summary>
-        public static void LoadKeyBinding(this PlayerAction self, List<string> keyStrings, KeyCombo defaultBinding)
+        public static void LoadKeyBinding(this PlayerAction self, IEnumerable<string> keyStrings)
         {
-            var keyBind = defaultBinding;
             if (keyStrings.Any())
             {
                 var loadedKeyBind = new KeyCombo();
@@ -52,11 +51,17 @@ namespace Valgraves.Common.Extensions
                     loadedKeyBind.AddInclude(keyEnum);
                 }
                 
-                keyBind = loadedKeyBind;
+                self.SetKeyBinding(loadedKeyBind);
             }
-
+        }
+        
+        /// <summary>
+        /// Clears any existing bindings and sets the passed binding.
+        /// </summary>
+        public static void SetKeyBinding(this PlayerAction self, KeyCombo binding)
+        {
             self.ClearBindings();
-            self.AddBinding(new KeyBindingSource(keyBind));
+            self.AddBinding(new KeyBindingSource(binding));
         }
     }
 }

@@ -13,7 +13,7 @@ namespace Valgraves.Common
         /// <summary>
         /// If enabled all logging will be written out, otherwise only errors will be.
         /// </summary>
-        public bool DebugLogging { get; set; } = false;
+        public bool DebugLogging { get; set; } = true;
         
         /// <summary>
         /// Loads a config file from JSON using the default format of:
@@ -27,12 +27,21 @@ namespace Valgraves.Common
             var configPath = Path.Combine(exePath, $"{typeof(TConfigType).Name}.json");
             if (File.Exists(configPath))
             {
-                //Logging.Warning($"Loading config file '{configPath}'");
+                Logging.WriteLine($"Loading config file '{configPath}'");
                 return JsonConvert.DeserializeObject<TConfigType>(File.ReadAllText(configPath));
             }
             
             Logging.Warning($"Failed to find config file '{configPath}'");
             return new TConfigType();
+        }
+
+        public void SaveToJson()
+        {
+            var exePath = Path.GetDirectoryName(typeof(TConfigType).Assembly.Location) ?? string.Empty;
+            var configPath = Path.Combine(exePath, $"{typeof(TConfigType).Name}.json");
+            string jsonText = JsonConvert.SerializeObject(this,  Formatting.Indented);
+            Logging.Error($"Writing current config to '{configPath}'..");
+            File.WriteAllText(configPath, jsonText);
         }
     }
 }

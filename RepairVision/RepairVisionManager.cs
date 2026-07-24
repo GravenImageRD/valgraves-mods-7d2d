@@ -55,7 +55,7 @@ namespace RepairVision
                 Logging.Error("Couldn't find the scanner prefab in the RepairVision asset bundle!");
             }
 
-            _repairVisionActions = new RepairVisionActions();
+            _repairVisionActions = RepairVisionActions.Instance; //new RepairVisionActions();
         }
 
         public void UpdateScan(EntityPlayerLocal player)

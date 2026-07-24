@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using Valgraves.Common;
 
@@ -6,32 +5,38 @@ namespace RepairVision
 {
     public class RepairVisionConfig : ValgravesConfig<RepairVisionConfig>
     {
-        private Color _startColor = new Color(1f, 0.92156863f, 0.015686275f, 0.25f);
-        private Color _endColor = new Color(0.8f, 0f, 0f, 0.25f);
-        
-        public List<string> ToggleRepairVisionKeyBind { get; set; } = new List<string>();
-        public float DamageThreshold { get; set; } = 0.9f;
-        public string StartColor { get; set; } = "FFEB0430";
-        public string EndColor { get; set; } = "CC000030";
+        public string ToggleRepairVisionKeyBind { get; set; }
+        public float DamageThreshold { get; set; }
+        public Color DamageColorLight { get; set; }
+        public Color DamageColorMedium { get; set; } 
+        public Color DamageColorCritical { get; set; } 
         public int ScanRange { get; set; } = 25;
         public float MsPerFrame { get; set; } = 1f;
 
-        public Color GetStartColor()
+        public void UpdateSettings(Settings settings)
         {
-            if (!ColorUtility.TryParseHtmlString(RepairVision.Config.StartColor, out _startColor))
-            {
-                Logging.Warning($"Failed to convert StartColor {RepairVision.Config.StartColor} to Color, is it a valid HTML color code?");
-            }
-            return _startColor;
+            Logging.WriteLine($"Updating RepairVisionConfig from Gears Settings");
+            Logging.WriteLine($"> DamageThreshold = {DamageThreshold}");
+            Logging.WriteLine($"> DamageColorLight = {DamageColorLight}");
+            Logging.WriteLine($"> DamageColorMedium = {DamageColorMedium}");
+            Logging.WriteLine($"> DamageColorCritical = {DamageColorCritical}");
+            Logging.WriteLine($"> ScanRange = {ScanRange}");
+            SaveToJson();
         }
-        
-        public Color GetEndColor()
+
+        public Color GetDamageColor(float hpPercent)
         {
-            if (!ColorUtility.TryParseHtmlString(RepairVision.Config.EndColor, out _endColor))
+            if (hpPercent > (DamageThreshold * 0.66f))
             {
-                Logging.Warning($"Failed to convert EndColor {RepairVision.Config.EndColor} to Color, is it a valid HTML color code?"); 
+                return DamageColorLight;
             }
-            return _endColor;
+            
+            if (hpPercent > (DamageThreshold * 0.33f))
+            {
+                return DamageColorMedium;
+            }
+            
+            return DamageColorCritical;
         }
     }
 }

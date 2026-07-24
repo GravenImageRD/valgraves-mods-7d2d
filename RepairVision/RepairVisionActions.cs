@@ -8,6 +8,21 @@ namespace RepairVision
     public class RepairVisionActions : PlayerActionsBase
     {
         public PlayerAction ToggleRepairVision;
+        
+        private static RepairVisionActions _instance;
+
+        public static RepairVisionActions Instance
+        {
+            get
+            {
+                if (_instance == null)
+                {
+                    _instance = new RepairVisionActions();
+                }
+                
+                return _instance;
+            }
+        }
 
         public RepairVisionActions()
         {
@@ -15,13 +30,15 @@ namespace RepairVision
             PlayerActionsLocal actions = PlatformManager.NativePlatform.Input.PrimaryPlayer;
             UserData = new PlayerActionData.ActionSetUserData(actions);
             actions.AddBindingConflictWithActionSet(this);
+            ListenOptions.IncludeModifiersAsFirstClassKeys = false;
         }
 
         public override void CreateActions()
         {
             ToggleRepairVision = CreatePlayerAction("Toggle Repair Vision");
             ToggleRepairVision.UserData = new PlayerActionData.ActionUserData("repairVisionToggle", "repairVisionToggleTooltip", PlayerActionData.GroupUI, PlayerActionData.EAppliesToInputType.KbdMouseOnly, true);
-            ToggleRepairVision.LoadKeyBinding(RepairVision.Config.ToggleRepairVisionKeyBind, new KeyCombo(Key.Control, Key.V));
+            ToggleRepairVision.AddDefaultBinding(new KeyCombo(Key.Control, Key.V));
+            //ToggleRepairVision.LoadKeyBinding(RepairVision.Config.ToggleRepairVisionKeyBind.Split("+"));
         }
 
         public override void CreateDefaultKeyboardBindings()

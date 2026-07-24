@@ -13,11 +13,6 @@ namespace Valgraves.Common
         private static bool _debugLogging = false;
         
         /// <summary>
-        /// If set, all logging will also go to in game chat.
-        /// </summary>
-        public static bool LogToChat = false;
-        
-        /// <summary>
         /// Turns on debug logging, enabling info and warning messages.
         /// </summary>
         public static void EnableDebugLogging()
@@ -30,12 +25,6 @@ namespace Valgraves.Common
             string fileName = Path.GetFileNameWithoutExtension(file); 
             string logText = $"[{fileName}:{line}] {message}";
             logAction?.Invoke(logText);
-            if (Player.Entity != null && LogToChat)
-            {
-                GameManager.Instance.ChatMessageClient(EChatType.Whisper, Player.EntityId, logText,
-                    new List<int>() { Player.EntityId }, EMessageSender.Server,
-                    GeneratedTextManager.BbCodeSupportMode.NotSupported);
-            }
         }
         
         /// <summary>
