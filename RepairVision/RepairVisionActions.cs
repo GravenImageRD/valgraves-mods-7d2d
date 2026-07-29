@@ -38,7 +38,7 @@ namespace RepairVision
             ToggleRepairVision = CreatePlayerAction("Toggle Repair Vision");
             ToggleRepairVision.UserData = new PlayerActionData.ActionUserData("repairVisionToggle", "repairVisionToggleTooltip", PlayerActionData.GroupUI, PlayerActionData.EAppliesToInputType.KbdMouseOnly, true);
             ToggleRepairVision.AddDefaultBinding(new KeyCombo(Key.Control, Key.V));
-            //ToggleRepairVision.LoadKeyBinding(RepairVision.Config.ToggleRepairVisionKeyBind.Split("+"));
+            ToggleRepairVision.LoadKeyBinding(RepairVision.Config.ToggleRepairVisionKeyBind.Split("+"));
         }
 
         public override void CreateDefaultKeyboardBindings()

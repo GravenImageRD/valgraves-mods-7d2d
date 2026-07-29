@@ -17,10 +17,7 @@ namespace RepairVision
             var harmony = new Harmony(_modInstance.Name);
             harmony.PatchAll(Assembly.GetExecutingAssembly());   
             Config = RepairVisionConfig.LoadFromJson();
-            if (Config.DebugLogging)
-            {
-                Logging.EnableDebugLogging();
-            }
+            Logging.LoggingLevel = Config.LoggingVerbosity;
             
             var exePath = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
             var bundlePath = Path.Combine(exePath, "Resources", "repairvision.unity3d");

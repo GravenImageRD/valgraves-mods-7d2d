@@ -21,7 +21,7 @@ namespace TeamColors
         {
             SpotAllies = CreatePlayerAction("Spot Allies");
             SpotAllies.UserData = new PlayerActionData.ActionUserData("teamColorsSpotAllies", "teamColorsSpotAlliesTooltip", PlayerActionData.GroupUI, PlayerActionData.EAppliesToInputType.KbdMouseOnly, true);
-            SpotAllies.LoadKeyBinding(TeamColors.Config.ToggleSpotterKeyBind, KeyCombo.With(Key.Alt, Key.P));
+            SpotAllies.LoadKeyBinding(TeamColors.Config.ToggleSpotterKeyBind);
         }
 
         public override void CreateDefaultKeyboardBindings()

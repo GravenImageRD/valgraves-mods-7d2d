@@ -1,55 +1,41 @@
 using System;
 using GearsAPI.Settings.Global;
-using Newtonsoft.Json;
-using RepairVision;
 using UnityEngine;
 using Valgraves.Common;
-using XMLData.Parsers;
 
 namespace RepairVision
 {
     public interface ISetting
     {
+        string Name { get; }
         void Bind(IGlobalModSettingsCategory gearsCategory);
     }
 
     public class Setting<TDataType> : ISetting
     {
+        private Func<string, TDataType> _converter;
         private readonly TDataType _defaultValue;
         public string Name { get; }
-        
-        [JsonIgnore]
         public TDataType Value { get; set; }
-
-        [JsonProperty("Value")]
-        public virtual string AsString
-        {
-            get => Value.ToString();
-            set => Value = (TDataType)Convert.ChangeType(value, typeof(TDataType));
-        }
         
-        public event Action<TDataType> OnChange;
-
-        public Setting(string name, TDataType defaultValue = default, Action<TDataType> onChange = null)
+        public Setting(string name, TDataType defaultValue = default, Func<string, TDataType> converter = null)
         {
             Name = name;
             Value = _defaultValue = defaultValue;
-            OnChange += onChange;
+            _converter = converter;
         }
 
         private void ValueChanged(IGlobalModSetting setting, string value)
         {
             if (value == null)
             {
-                Logging.WriteLine($"{Name} received null value, using default: {_defaultValue}");
-                OnChange?.Invoke(_defaultValue);
                 return;
             }
-
+            
             TDataType newValue;
             try
             {
-                newValue = (TDataType)Convert.ChangeType(value, typeof(TDataType));
+                newValue = _converter != null ? _converter(value) : (TDataType)Convert.ChangeType(value, typeof(TDataType));
             }
             catch (Exception e)
             {
@@ -57,7 +43,8 @@ namespace RepairVision
                 newValue = _defaultValue;
             }
             
-            OnChange?.Invoke(newValue);
+            Value = newValue;
+            RepairVision.Config.UpdateSettings();
         }
         
         public void Bind(IGlobalModSettingsCategory gearsCategory)
@@ -65,37 +52,42 @@ namespace RepairVision
             IGlobalModSetting setting = gearsCategory.GetSetting(Name);
             if (setting == null)
             {
-                Logging.Warning($"Setting '{Name}' not found in category '{gearsCategory.GetDisplayName()}'. Using default: {_defaultValue}");
-                OnChange?.Invoke(_defaultValue);
+                Logging.Error($"No Gears setting found for '{Name}'");
                 return;
             }
 
             Logging.WriteLine($"Binding Setting {Name} for Category {gearsCategory.GetDisplayName()}");
             setting.OnSettingChanged += ValueChanged;
-            if (setting is IGlobalValueSetting gvs && !string.IsNullOrEmpty(gvs.CurrentValue))
+            if (setting is IGlobalValueSetting valueSetting)
             {
-                Logging.WriteLine($"Setting '{Name}' initializing to '{gvs.CurrentValue}' during Gears binding..");
-                ValueChanged(setting, gvs.CurrentValue);
+                SetInitialValue(valueSetting);
+            }
+            else if (setting is IColorSelectorGlobalSetting colorSetting)
+            {
+                SetInitialValue(colorSetting);
             }
             else
             {
-                Logging.WriteLine($"{Name} initialized: {_defaultValue}");
-                OnChange?.Invoke(_defaultValue);
+                Logging.Error($"Gears setting '{Name}' type could not be identified");
             }
         }
-    }
-}
 
-public class ColorSetting : Setting<Color>
-{
-    public ColorSetting(string name, Color defaultValue = default, Action<Color> onChange = null) : base(name, defaultValue, onChange)
-    {   
-    }
+        private void SetInitialValue(IGlobalValueSetting setting)
+        {
+            if (!string.IsNullOrEmpty(setting.CurrentValue))
+            {
+                Logging.WriteLine($"Setting '{Name}' initializing to '{setting.CurrentValue}' during Gears binding..");
+                ValueChanged(setting, setting.CurrentValue);
+            }
+            else
+            {
+                Logging.Error($"Gears setting '{Name}' has no current value");
+            }
+        }
 
-    [JsonProperty("Value")]
-    public override string AsString
-    {
-        get => ColorParser.Unparse(Value);
-        set => Value = ColorParser.Parse(value);
+        private void SetInitialValue(IColorSelectorGlobalSetting setting)
+        {
+            ValueChanged(setting, $"{setting.CurrentColor.r * 255},{setting.CurrentColor.g * 255},{setting.CurrentColor.b * 255}");
+        }
     }
 }

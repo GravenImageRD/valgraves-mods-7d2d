@@ -30,12 +30,19 @@ namespace RepairVision
             {
                 if (_action != null)
                 {
-                    Logging.Error($"Hotkey binding '{Name}' updating to '{value}'");
-                    _action.ClearBindings();
-                    _keyBind = value;
-                    if (!string.IsNullOrEmpty(_keyBind))
+                    try
                     {
-                        _action.LoadKeyBinding(value.Split(new [] {' ', '+'}, StringSplitOptions.RemoveEmptyEntries));
+                        Logging.Error($"Hotkey binding '{Name}' updating to '{value}'");
+                        _action.ClearBindings();
+                        _keyBind = value;
+                        if (!string.IsNullOrEmpty(_keyBind))
+                        {
+                            _action.LoadKeyBinding(value.Split(new [] {' ', '+'}, StringSplitOptions.RemoveEmptyEntries));
+                        }
+                    }
+                    catch (Exception e)
+                    {
+                        Logging.Error(e.ToString());
                     }
                 }
             }
@@ -46,20 +53,6 @@ namespace RepairVision
             Name = name;
             _action = action;
             OnChange = onChange;
-            action.OnBindingsChanged += ActionOnOnBindingsChanged;
-        }
-
-        private void ActionOnOnBindingsChanged()
-        {
-            if (_action.Bindings.Any())
-            {
-                BindingSource binding = _action.Bindings.FirstOrDefault();
-                if (binding != null)
-                {
-                    _keyBind = binding.GetBindingSourceString();
-                    OnChange?.Invoke(KeyBind);
-                }
-            }
         }
 
         public void Bind(IGlobalModSettingsCategory gearsCategory)
@@ -73,6 +66,12 @@ namespace RepairVision
 
             Logging.WriteLine($"Binding HotKeyBinding {Name} for Category {gearsCategory.GetDisplayName()}");
             binding.PlayerAction = _action;
+            binding.OnSettingChanged += ValueChanged;
+        }
+
+        private void ValueChanged(IGlobalModSetting setting, string newValue)
+        {
+            OnChange?.Invoke(newValue);
         }
     }
 }

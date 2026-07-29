@@ -10,7 +10,7 @@
 //   Colon,  DoubleQuote,  LessThan,  GreaterThan,  QuestionMark
 {
   // Turns on more verbose logging for debugging.
-  "DebugLogging": true,
+  "LoggingVerbosity": "Info",
   
   "ToggleRepairVision": "Alt+V",
   
