@@ -27,11 +27,12 @@ namespace RepairVision
 
         public void BindSettings(IGlobalModSettingsTab gearsTab)
         {
-            Logging.Error($"Binding settings for Category {Name}");
+            Logging.WriteLine($"Binding settings for Category {Name}");
             GearsCategory = gearsTab.GetCategory(Name);
             if (GearsCategory == null)
             {
                 Logging.Error($"{gearsTab.GetDisplayName()} tab had no {Name} tab in Gears UI!");
+                return;
             }
 
             foreach (var setting in Settings)

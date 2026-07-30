@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using Newtonsoft.Json;
 
@@ -6,6 +7,8 @@ namespace Valgraves.Common
     public abstract class ValgravesConfig<TConfigType> where TConfigType : new()
     {
         private string configPath;
+        
+        protected abstract string ModName { get; }
         
         public LoggingLevel LoggingVerbosity { get; set; } = LoggingLevel.Error;
         
@@ -38,7 +41,8 @@ namespace Valgraves.Common
         public void SaveToJson()
         {
             string jsonText = JsonConvert.SerializeObject(this,  Formatting.Indented);
-            Logging.Error($"Writing current config to '{configPath}'..");
+            Logging.WriteLine($"Writing current config to '{configPath}'..");
+            jsonText = $"// See https://github.com/GravenImageRD/valgraves-mods-7d2d/wiki/{ModName} for more information and help modifying this file.{Environment.NewLine}{jsonText}";
             File.WriteAllText(configPath, jsonText);
         }
     }

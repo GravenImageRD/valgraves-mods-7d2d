@@ -34,6 +34,8 @@ namespace RepairVision
     
     public class RepairVisionConfig : ValgravesConfig<RepairVisionConfig>
     {
+        protected override string ModName => "RepairVision";
+
         public string ToggleRepairVisionKeyBind { get; set; }
         public float DamageThreshold { get; set; }
         public int ScanRange { get; set; } = 25;
@@ -59,7 +61,6 @@ namespace RepairVision
             DamageColorCritical = settings.Colors.GetSettingValue<Color>("DamageColorCritical").WithAlpha(0.15f);
             
             ToggleRepairVisionKeyBind = RepairVisionActions.Instance.ToggleRepairVision.Bindings.FirstOrDefault()?.GetBindingSourceString();
-            Logging.Error($"RV Keybind: {ToggleRepairVisionKeyBind}");
             SaveToJson();
         }
 

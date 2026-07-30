@@ -2,7 +2,6 @@ using System;
 using GearsAPI.Settings.Global;
 using InControl;
 using Newtonsoft.Json;
-using UniLinq;
 using Valgraves.Common;
 using Valgraves.Common.Extensions;
 
@@ -32,7 +31,6 @@ namespace RepairVision
                 {
                     try
                     {
-                        Logging.Error($"Hotkey binding '{Name}' updating to '{value}'");
                         _action.ClearBindings();
                         _keyBind = value;
                         if (!string.IsNullOrEmpty(_keyBind))
