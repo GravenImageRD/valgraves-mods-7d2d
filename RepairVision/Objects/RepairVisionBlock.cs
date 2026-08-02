@@ -1,4 +1,5 @@
 using UnityEngine;
+using Valgraves.Common;
 
 namespace RepairVision.Objects
 {
@@ -12,6 +13,7 @@ namespace RepairVision.Objects
             if (hpPercent > RepairVision.Config.DamageThreshold)
             {
                 GameObject.SetActive(false);
+                return;
             }
             
             GameObject.SetActive(true);
