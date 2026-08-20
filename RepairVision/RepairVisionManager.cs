@@ -224,10 +224,10 @@ namespace RepairVision
                             }
 
                             damageBlock.transform.position = blockPosition;
-                            player.StartCoroutine(FadeInBlockCoroutine(damageBlock));
                             Origin.Add(damageBlock.transform, 0);
-                            block = new RepairVisionBlock() { GameObject = damageBlock, Position = position };
+                            block = new RepairVisionBlock(damageBlock, position);
                             block.Update(hpPercent);
+                            player.StartCoroutine(FadeInBlockCoroutine(block.Renderers));
                             _blocks.Add(position, block);
                         }
 
@@ -294,11 +294,10 @@ namespace RepairVision
             }
         }
 
-        private IEnumerator FadeInBlockCoroutine(GameObject block)
+        private IEnumerator FadeInBlockCoroutine(MeshRenderer[] renderers)
         {
             var startId = Shader.PropertyToID("_FadeStartDist");
             var endId = Shader.PropertyToID("_FadeEndDist");
-            var renderers =  block.GetComponentsInChildren<MeshRenderer>();
             var materials = renderers.SelectMany(renderer => renderer.materials).ToList();
             for (float t = 0f; t < 1.0f; t += 0.1f)
             {
