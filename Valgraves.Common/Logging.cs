@@ -5,37 +5,25 @@ using System.Runtime.CompilerServices;
 
 namespace Valgraves.Common
 {
+    public enum LoggingLevel
+    {
+        Info,
+        Warning,
+        Error
+    }
+    
     /// <summary>
     /// Helpers for logging.
     /// </summary>
     public static class Logging
     {
-        private static bool _debugLogging = false;
-        
-        /// <summary>
-        /// If set, all logging will also go to in game chat.
-        /// </summary>
-        public static bool LogToChat = false;
-        
-        /// <summary>
-        /// Turns on debug logging, enabling info and warning messages.
-        /// </summary>
-        public static void EnableDebugLogging()
-        {
-            _debugLogging = true;
-        }
-        
+        public static LoggingLevel LoggingLevel { get; set; } = LoggingLevel.Error;
+
         private static void LogInternal(Action<string> logAction, string file, int line, string message)
         {
             string fileName = Path.GetFileNameWithoutExtension(file); 
             string logText = $"[{fileName}:{line}] {message}";
             logAction?.Invoke(logText);
-            if (Player.Entity != null && LogToChat)
-            {
-                GameManager.Instance.ChatMessageClient(EChatType.Whisper, Player.EntityId, logText,
-                    new List<int>() { Player.EntityId }, EMessageSender.Server,
-                    GeneratedTextManager.BbCodeSupportMode.NotSupported);
-            }
         }
         
         /// <summary>
@@ -43,7 +31,7 @@ namespace Valgraves.Common
         /// </summary>
         public static void WriteLine(string message, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         {
-            if (_debugLogging)
+            if (LoggingLevel.Info == LoggingLevel)
             {
                 LogInternal(Log.WriteLine, file, line, message);
             }
@@ -54,7 +42,7 @@ namespace Valgraves.Common
         /// </summary>
         public static void Warning(string message, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         {
-            if (_debugLogging)
+            if (LoggingLevel.Warning >= LoggingLevel)
             {
                 LogInternal(Log.Warning, file, line, message);
             }

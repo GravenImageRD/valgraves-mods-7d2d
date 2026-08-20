@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModSettings>
+    <Global>
+        <Tab name="General" displayKey="General" tooltipKey="General Settings">
+            <Category name="General" displayKey="General" tooltipKey="General Settings">
+                <Slider name="DamageThreshold" displayKey="Damage Threshold" tooltipKey="Percentage of remaining health a block has to reach to be seen by RepairVision" value="0.8" defaultValue="0.8">
+                    <Property type="incrementalValuesFloat" increment="0.1" minValue="0.3" maxValue="0.9"  />
+                    <Property type="formatter" formatString="0%" />
+                </Slider>
+                <Slider name="ScanRange" displayKey="Scan Range (in Blocks)" tooltipKey="The distance in blocks away from you in all directions that will be checked for damaged blocks. NOTE: Blocks farther away will be faded out even if they have been scanned." defaultValue="25">
+                    <Property increment="1" minValue="5" maxValue="25" type="incrementalValuesInt" />
+                </Slider>
+                <Binding name="ToggleRepairVision" displayKey="Toggle Binding" tooltipKey="Hot key binding for toggling RepairVision"/>
+            </Category>
+        </Tab>
+        <Tab name="BlockColors" displayKey="Block Colors" tooltipKey="Color Settings">
+            <Category name="Colors" displayKey="Colors" tooltipKey="Color settings">
+                <Color name="DamageColorLight" displayKey="Light Damage" tooltipKey="The color to show blocks in when they are lightly damaged" defaultColor="255,235,4"/>
+                <Color name="DamageColorMedium" displayKey="Medium Damage" tooltipKey="The color to show blocks in when they are moderately damaged" defaultColor="219,91,0"/>
+                <Color name="DamageColorCritical" displayKey="Critical Damage" tooltipKey="The color to show blocks in when they are heavily damaged" defaultColor="204,0,0"/>
+            </Category>
+        </Tab>
+    </Global>
+</ModSettings>

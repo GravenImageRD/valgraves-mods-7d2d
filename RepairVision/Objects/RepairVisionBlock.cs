@@ -1,4 +1,5 @@
 using UnityEngine;
+using Valgraves.Common;
 
 namespace RepairVision.Objects
 {
@@ -9,7 +10,14 @@ namespace RepairVision.Objects
 
         public void Update(float hpPercent)
         {
-            var blockColor = Color.Lerp(RepairVision.Config.GetEndColor(), RepairVision.Config.GetStartColor(), hpPercent);
+            if (hpPercent > RepairVision.Config.DamageThreshold)
+            {
+                GameObject.SetActive(false);
+                return;
+            }
+            
+            GameObject.SetActive(true);
+            var blockColor = RepairVision.Config.GetDamageColor(hpPercent);
             foreach (var renderer in GameObject.GetComponentsInChildren<MeshRenderer>())
             {
                 foreach (var material in renderer.materials)
