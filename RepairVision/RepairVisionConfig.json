@@ -3,9 +3,9 @@
   "ToggleRepairVisionKeyBind": "Alt + V",
   "DamageThreshold": 0.8,
   "ScanRange": 25,
-  "DamageColorLight": "26149030",
-  "DamageColorMedium": "00DB4030",
-  "DamageColorCritical": "BE00CC30",
+  "DamageColorLight": "FFEB0430",
+  "DamageColorMedium": "DB5B0030",
+  "DamageColorCritical": "CC000030",
   "MsPerFrame": 0.5,
   "LoggingVerbosity": 0
 }
