@@ -1,86 +1,80 @@
-using System;
+using System.Linq;
+using GearsAPI.Attributes;
 using GearsAPI.Settings;
 using GearsAPI.Settings.Global;
 using GearsAPI.Settings.World;
-using Newtonsoft.Json;
+using InControl;
 using UnityEngine;
-using Valgraves.Common;
-using XMLData.Parsers;
 
 namespace RepairVision
 {
     public class GearsSettings : IGearsModApi
     {
-        public static GearsSettings Instance { get; private set; }
+        private static readonly RepairVisionActions _actions = RepairVisionActions.Instance;
         
-        public readonly Category General = new Category("General");
-        public readonly Category Colors = new Category("Colors");
+        [SettingPlayerAction("General.General.ToggleRepairVision")]
+        private static PlayerAction _toggleRepairVision => _actions.ToggleRepairVision;
         
-        [JsonIgnore]
-        public RepairVisionActions Actions;
+        [SettingPlayerAction("General.General.ToggleTerrainBlocks")]
+        private static PlayerAction _toggleTerrainBlocks => _actions.ToggleTerrainBlocks;
 
-        private Color ParseGearsColor(string color)
-        {
-            var tokens = color.Split(',');
-            return new Color(int.Parse(tokens[0]) / 255.0f, int.Parse(tokens[1]) / 255.0f, int.Parse(tokens[2]) / 255.0f);
-        }
-        
-        public GearsSettings()
-        {
-            try
-            {
-                Actions = RepairVisionActions.Instance;
-                General.Bindings.Add(new HotKeyBinding("ToggleRepairVision", Actions.ToggleRepairVision, UpdateToggleKeyBind));
-                General.Settings.Add(new Setting<float>("DamageThreshold", .8f));
-                General.Settings.Add(new Setting<int>("ScanRange", 25));
-            
-                Colors.Settings.Add(new Setting<Color>("DamageColorLight", ColorParser.Parse("FFEB0430"), ParseGearsColor));
-                Colors.Settings.Add(new Setting<Color>("DamageColorMedium", ColorParser.Parse("DB5B0030"), ParseGearsColor));
-                Colors.Settings.Add(new Setting<Color>("DamageColorCritical", ColorParser.Parse("CC000030"), ParseGearsColor));
-            }
-            catch (Exception e)
-            {
-                Logging.Error(e.ToString());
-            }
-            
-            Instance = this;
-        }
-
-        private void UpdateToggleKeyBind(string binding)
-        {
-            RepairVision.Config.ToggleRepairVisionKeyBind = binding;
-            RepairVision.Config.SaveToJson();
-        }
-        
         public void InitMod(IGearsMod modInstance)
         {
+            modInstance.GlobalSettings.BindSettingsClass(typeof(GearsSettings));
         }
         
         public void OnGlobalSettingsLoaded(IModGlobalSettings modSettings)
         {
-            Logging.WriteLine("Loading RepairVision Gear Global Settings");
-
-            try
-            {
-                IGlobalModSettingsTab general = modSettings.GetTab("General");
-                General.BindSettings(general);
-                
-                IGlobalModSettingsTab colors = modSettings.GetTab("BlockColors");
-                Colors.BindSettings(colors);
-            }
-            catch (Exception e)
-            {
-                Logging.Error(e.ToString());
-                return;
-            }
-
-            RepairVision.Config.UpdateSettings();
+            modSettings.SyncSettingsToClass(typeof(GearsSettings));
         }
 
         public void OnWorldSettingsLoaded(IModWorldSettings worldSettings)
         {
-            Logging.WriteLine("Loading RepairVision Gear World Settings");
-            RepairVision.Config.UpdateSettings();
+        }
+        
+        [SettingOnValueChanged("General.General.DamageThreshold")]
+        private static void DamageThresholdChanged(IValueModSetting<float> setting, float newValue)
+        {
+            RepairVision.Config.DamageThreshold = newValue;
+        }
+        
+        [SettingOnValueChanged("General.General.ScanRange")]
+        private static void ScanRangeChanged(IValueModSetting<int> setting, int newValue)
+        {
+            RepairVision.Config.ScanRange = newValue;
+        }
+        
+        [SettingOnValueChanged("BlockColors.Colors.DamageColorLight")]
+        private static void DamageColorLightChanged(IValueModSetting<Color> setting, Color newValue)
+        {
+            RepairVision.Config.DamageColorLight = newValue;
+        }
+        
+        [SettingOnValueChanged("BlockColors.Colors.DamageColorMedium")]
+        private static void DamageColorMediumChanged(IValueModSetting<Color> setting, Color newValue)
+        {
+            RepairVision.Config.DamageColorMedium = newValue;
+        }
+        
+        [SettingOnValueChanged("BlockColors.Colors.DamageColorCritical")]
+        private static void DamageColorCriticalChanged(IValueModSetting<Color> setting, Color newValue)
+        {
+            RepairVision.Config.DamageColorCritical = newValue;
+        }
+        
+        [SettingOnApplied("General.General.ToggleRepairVision")]
+        [SettingOnApplied("General.General.ToggleTerrainBlocks")]
+        [SettingOnApplied("General.General.DamageThreshold")]
+        [SettingOnApplied("General.General.ScanRange")]
+        [SettingOnApplied("BlockColors.Colors.DamageColorLight")]
+        [SettingOnApplied("BlockColors.Colors.DamageColorMedium")]
+        [SettingOnApplied("BlockColors.Colors.DamageColorCritical")]
+        private static void OnApplied(IGlobalModSetting setting)
+        {
+            RepairVision.Config.ToggleRepairVisionKeyBind = _toggleRepairVision.Bindings.FirstOrDefault()?.GetBindingSourceString();
+            RepairVision.Config.ToggleTerrainBlocksKeyBind = _toggleTerrainBlocks.Bindings.FirstOrDefault()?.GetBindingSourceString();
+            RepairVision.Config.SaveToJson();
+            RepairVision.Manager.RefreshBlocks();
         }
     }
 }

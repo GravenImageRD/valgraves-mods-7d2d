@@ -13,29 +13,27 @@ namespace RepairVision
     public class RepairVisionManager
     {
         private bool _repairVisionEnabled = false;
+        private bool _showTerrainBlocks = false;
         private Dictionary<Vector3i, RepairVisionBlock> _blocks = new Dictionary<Vector3i, RepairVisionBlock>();
         private bool _scanRunning = false;
         private Coroutine _scanCoroutine = null;
-        private List<Vector3i> _scanOffsets = new List<Vector3i>();
-        private float _timePerFrame = 1f / 10000f;
-        private int _scanRange = 25;
-        private float _maxDistance = 44f;
-        private int _totalNearBlocks = 0;
-        private GameObject _scannerPrefab;
-        private RepairVisionActions _repairVisionActions;
-        private Vector3i[] _nearBlockPositions = Array.Empty<Vector3i>();
+        private readonly List<Vector3i> _scanOffsets = new List<Vector3i>();
+        private readonly float _timePerFrame;
+        private readonly float _maxDistance;
+        private readonly int _totalNearBlocks = 0;
+        private readonly Vector3i[] _nearBlockPositions;
         private Vector3i _lastCenter = Vector3i.max;
         
         public RepairVisionManager(AssetBundle assetBundle)
         {
             _timePerFrame = RepairVision.Config.MsPerFrame / 1000f;
-            _scanRange = RepairVision.Config.ScanRange;
-            _maxDistance = Mathf.Sqrt((_scanRange * _scanRange) * 3) + 0.5f; // Add a little fudge to make sure it is outside the scan range
-            for (int i = -_scanRange; i <= _scanRange; i++)
+            var scanRange = RepairVision.Config.ScanRange;
+            _maxDistance = Mathf.Sqrt((scanRange * scanRange) * 3) + 0.5f; // Add a little fudge to make sure it is outside the scan range
+            for (int i = -scanRange; i <= scanRange; i++)
             {
-                for (int j = -_scanRange; j <= _scanRange; j++)
+                for (int j = -scanRange; j <= scanRange; j++)
                 {
-                    for (int k = -_scanRange; k <= _scanRange; k++)
+                    for (int k = -scanRange; k <= scanRange; k++)
                     {
                         var scanOffset = new Vector3i(i, j, k);
                         _scanOffsets.Add(scanOffset);
@@ -47,15 +45,6 @@ namespace RepairVision
 
             // Sort offsets from inside out.
             _scanOffsets.Sort((x, y) => x.Magnitude().CompareTo(y.Magnitude()));
-            
-            // Prep scanner effect prefab.
-            _scannerPrefab = assetBundle.LoadAsset<GameObject>("Scanner 1");
-            if (_scannerPrefab == null)
-            {
-                Logging.Error("Couldn't find the scanner prefab in the RepairVision asset bundle!");
-            }
-
-            _repairVisionActions = RepairVisionActions.Instance; //new RepairVisionActions();
         }
 
         public void UpdateScan(EntityPlayerLocal player)
@@ -73,7 +62,7 @@ namespace RepairVision
                 return true;
             }
             
-            if (_repairVisionActions.ToggleRepairVision.WasPressed)
+            if (RepairVisionActions.Instance.ToggleRepairVision.WasPressed)
             {
                 _repairVisionEnabled = !_repairVisionEnabled;
                 if (!_repairVisionEnabled)
@@ -89,8 +78,6 @@ namespace RepairVision
                 else
                 {
                     player.Buffs.AddBuff("repairVision");
-                    var scanner = Object.Instantiate(_scannerPrefab, player.transform);
-                    scanner.SetActive(true);
                 }
             }
 
@@ -98,20 +85,39 @@ namespace RepairVision
             {
                 player.Buffs.RemoveBuff("repairVision");
             }
-
             
             return !_repairVisionEnabled;
         }
-        
+
+        public void ProcessPlayerInput(EntityPlayerLocal player)
+        {
+            if (RepairVisionActions.Instance.ToggleTerrainBlocks.WasPressed)
+            {
+                if (_showTerrainBlocks)
+                {
+                    var terrainBlocks = _blocks.Where(x => x.Value.IsTerrain).Select(x => x.Value).ToList();
+                    _blocks.RemoveAll(x => x.IsTerrain);
+                    FadeOutObjects(player, terrainBlocks);
+                }
+                
+                _showTerrainBlocks = !_showTerrainBlocks;
+            }
+        }
+
         private void CleanUpObjects(EntityPlayerLocal player)
         {
             var oldBlocks = _blocks.Values.ToList();
             _blocks = new Dictionary<Vector3i, RepairVisionBlock>();
-            foreach (var block in oldBlocks)
+            FadeOutObjects(player, oldBlocks);
+            BlockHelpers.CleanUp();
+        }
+        
+        private void FadeOutObjects(EntityPlayerLocal player, IEnumerable<RepairVisionBlock> cleanUpBlocks)
+        {
+            foreach (var block in cleanUpBlocks)
             {
                 player.StartCoroutine(FadeOutBlockCoroutine(block.GameObject));
             }
-            BlockHelpers.CleanUp();
         }
 
         private Vector3i[] GenerateNearPositionsNew(Vector3i center)
@@ -147,11 +153,12 @@ namespace RepairVision
                     var blockValue = GameManager.Instance.World.GetBlock(position);
 
                     // Skip for terrain and unrepairable blocks.
-                    if (blockValue.isair || blockValue.isTerrain || blockValue.isWater || !blockValue.Block.CanRepair(blockValue) || blockValue.ischild || blockValue.Block.bIsPlant)
+                    bool skipTerrainBlock = blockValue.isTerrain && !_showTerrainBlocks;
+                    if (skipTerrainBlock || blockValue.isair || blockValue.isWater || !blockValue.Block.CanRepair(blockValue) || blockValue.ischild || blockValue.Block.bIsPlant)
                     {
                         continue;
                     }
-
+                    
                     var hpPercent = (1.0f * (blockValue.Block.MaxDamage - blockValue.damage)) / blockValue.Block.MaxDamage;
 
                     // If the block isn't in bad shape, skip it and move on, removing tracked block if needed.
@@ -196,9 +203,8 @@ namespace RepairVision
                                     }
                                 }
                             }
-                            else
+                            else if (blockValue.Block.shape is BlockShapeModelEntity modelEntity)
                             {
-                                var modelEntity = blockValue.Block.shape as BlockShapeModelEntity;
                                 var modelProperty = blockValue.Block.dynamicProperties.GetString("Model");
                                 if (!string.IsNullOrEmpty(modelProperty))
                                 {
@@ -213,6 +219,15 @@ namespace RepairVision
                                     damageBlock.transform.rotation = blockRotation;
                                 }
                             }
+                            else if (blockValue.Block.shape is BlockShapeTerrain terrain)
+                            {
+                                // Logging.Error("BlockShapeTerrain detected!");
+                                // damageBlock = BlockHelpers.GenerateTerrainBlockObject(blockValue, terrain);
+                                // if (damageBlock)
+                                // {
+                                //     damageBlock.transform.position = blockPosition;
+                                // }
+                            }
 
                             // If we don't have a generated block at this point, fall back to a basic cube.
                             if (!damageBlock)
@@ -225,7 +240,7 @@ namespace RepairVision
 
                             damageBlock.transform.position = blockPosition;
                             Origin.Add(damageBlock.transform, 0);
-                            block = new RepairVisionBlock(damageBlock, position);
+                            block = new RepairVisionBlock(damageBlock, position, blockValue.isTerrain);
                             block.Update(hpPercent);
                             player.StartCoroutine(FadeInBlockCoroutine(block.Renderers));
                             _blocks.Add(position, block);
@@ -331,6 +346,14 @@ namespace RepairVision
             }
             Origin.Remove(block.transform);
             Object.Destroy(block);
+        }
+
+        public void RefreshBlocks()
+        {
+            foreach (var block in _blocks.Values)
+            {
+                block.Refresh();
+            }
         }
     }
 }

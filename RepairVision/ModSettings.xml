@@ -1,23 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ModSettings>
+<ModSettings version="2">
     <Global>
-        <Tab name="General" displayKey="General" tooltipKey="General Settings">
-            <Category name="General" displayKey="General" tooltipKey="General Settings">
-                <Slider name="DamageThreshold" displayKey="Damage Threshold" tooltipKey="Percentage of remaining health a block has to reach to be seen by RepairVision" value="0.8" defaultValue="0.8">
-                    <Property type="incrementalValuesFloat" increment="0.1" minValue="0.3" maxValue="0.9"  />
-                    <Property type="formatter" formatString="0%" />
+        <Tab name="General" displayKey="General">
+            <Description key="General Settings"/>
+            
+            <Category name="General" displayKey="General">
+                <Description key="General Settings"/>
+                
+                <Slider name="DamageThreshold" displayKey="Damage Threshold" type="float" defaultValue="0.8">
+                    <Description key="Percentage of remaining health a block has to reach to be seen by RepairVision."/>
+                    <Incremental increment="0.1" minValue="0.3" maxValue="0.9"  />
+                    <Formatter ui="0%" />
                 </Slider>
-                <Slider name="ScanRange" displayKey="Scan Range (in Blocks)" tooltipKey="The distance in blocks away from you in all directions that will be checked for damaged blocks. NOTE: Blocks farther away will be faded out even if they have been scanned." defaultValue="25">
-                    <Property increment="1" minValue="5" maxValue="25" type="incrementalValuesInt" />
+                <Slider name="ScanRange" displayKey="Scan Range (in Blocks)" type="int" defaultValue="25">
+                    <Description key="The distance in blocks away from you in all directions that will be checked for damaged blocks. NOTE: Blocks farther away will be faded out even if they have been scanned."/>
+                    <Incremental increment="1" minValue="5" maxValue="25" />
                 </Slider>
-                <Binding name="ToggleRepairVision" displayKey="Toggle Binding" tooltipKey="Hot key binding for toggling RepairVision"/>
+                <Binding name="ToggleRepairVision" displayKey="Toggle RepairVision">
+                    <Description key="Hot key binding for toggling RepairVision."/>
+                </Binding>
+                <Binding name="ToggleTerrainBlocks" displayKey="Toggle Terrain Blocks">
+                    <Description key="Hot key binding for toggling if damaged terrain should be highlighted."/>
+                </Binding>
             </Category>
         </Tab>
-        <Tab name="BlockColors" displayKey="Block Colors" tooltipKey="Color Settings">
-            <Category name="Colors" displayKey="Colors" tooltipKey="Color settings">
-                <Color name="DamageColorLight" displayKey="Light Damage" tooltipKey="The color to show blocks in when they are lightly damaged" defaultColor="255,235,4"/>
-                <Color name="DamageColorMedium" displayKey="Medium Damage" tooltipKey="The color to show blocks in when they are moderately damaged" defaultColor="219,91,0"/>
-                <Color name="DamageColorCritical" displayKey="Critical Damage" tooltipKey="The color to show blocks in when they are heavily damaged" defaultColor="204,0,0"/>
+        <Tab name="BlockColors" displayKey="Block Colors">
+            <Description key="Color Settings"/>
+            
+            <Category name="Colors" displayKey="Colors">
+                <Description key="Color Settings"/>
+                
+                <Color name="DamageColorLight" displayKey="Light Damage" tooltipKey="The color to show blocks in when they are lightly damaged." defaultValue="255,235,4"/>
+                <Color name="DamageColorMedium" displayKey="Medium Damage" tooltipKey="The color to show blocks in when they are moderately damaged." defaultValue="219,91,0"/>
+                <Color name="DamageColorCritical" displayKey="Critical Damage" tooltipKey="The color to show blocks in when they are heavily damaged." defaultValue="204,0,0"/>
             </Category>
         </Tab>
     </Global>

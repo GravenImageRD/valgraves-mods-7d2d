@@ -16,6 +16,7 @@ namespace RepairVision
                     return;
                 }
 
+                RepairVision.Manager.ProcessPlayerInput(__instance);
                 RepairVision.Manager.UpdateScan(__instance);
             }
             catch (Exception e)
@@ -33,7 +34,17 @@ namespace RepairVision
             RepairVision.Manager.RemoveBlockAtPosition(_bvRef.BlockPosition);
         }
     }
-
+    
+    [HarmonyPatch(typeof(Block), nameof(Block.OnBlockRemoved))]
+    public class OnBlockRemoved
+    {
+        public static void Postfix(Block __instance, Vector3i _blockPos)
+        {
+            RepairVision.Manager.RemoveBlockAtPosition(_blockPos);
+        }
+    }
+    
+    // OnBlockDamagedDelegates
     [HarmonyPatch(typeof(Block), nameof(Block.OnBlockDamaged))]
     public class BlockDamaged
     {

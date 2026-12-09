@@ -1,6 +1,7 @@
 // See https://github.com/GravenImageRD/valgraves-mods-7d2d/wiki/RepairVision for more information and help modifying this file.
 {
   "ToggleRepairVisionKeyBind": "Alt + V",
+  "ToggleTerrainBlocksKeyBind": "Alt + L",
   "DamageThreshold": 0.8,
   "ScanRange": 25,
   "DamageColorLight": "FFEB0430",

@@ -246,6 +246,7 @@ namespace RepairVision
                     meshObject.transform.SetParent(pivotObject.transform);
                 }
                 pivotObject.transform.SetParent(shapeObject.transform);
+                shapeObject.SetActive(false);
             }
 
             var newShapeObject = Object.Instantiate(shapeObject);
